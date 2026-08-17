@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Roubômetro DF | Monitor em Tempo Real</title>
+  <meta name="description" content="Estimativa contínua do impacto de desvios e perdas orçamentárias no Distrito Federal.">
+
+  <style>
+    :root {
+      --bg-color: #0b0b0e;
+      --card-bg: #131318;
+      --alert-red: #e63946;
+      --alert-glow: rgba(230, 57, 70, 0.35);
+      --accent-yellow: #ffb703;
+      --text-main: #f1faee;
+      --text-muted: #9e9ea8;
+      --border-color: #262630;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Ticker Contínuo de Notícias */
+    .news-ticker-container {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      background: #060608;
+      border-bottom: 2px solid var(--alert-red);
+      overflow: hidden;
+      height: 42px;
+      font-size: 13px;
+    }
+
+    .news-ticker-badge {
+      background: var(--alert-red);
+      color: #ffffff;
+      font-weight: 800;
+      padding: 0 16px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      z-index: 2;
+      white-space: nowrap;
+      letter-spacing: 0.5px;
+    }
+
+    .news-ticker-track {
+      display: flex;
+      white-space: nowrap;
+      animation: ticker-loop 32s linear infinite;
+    }
+
+    .ticker-item {
+      margin-right: 48px;
+      color: var(--text-muted);
+    }
+
+    @keyframes ticker-loop {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* Container Principal */
+    .main-container {
+      width: 100%;
+      max-width: 880px;
+      padding: 24px 16px 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    header {
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .badge-tag {
+      display: inline-block;
+      background: rgba(255, 183, 3, 0.12);
+      color: var(--accent-yellow);
+      border: 1px solid var(--accent-yellow);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: clamp(26px, 4.5vw, 42px);
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: -0.5px;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 14px;
+      margin-top: 6px;
+    }
+
+    /* Card Principal do Contador */
+    .counter-card {
+      background: radial-gradient(circle at center, #240809 0%, var(--card-bg) 100%);
+      border: 1px solid #451518;
+      border-radius: 16px;
+      padding: 34px 20px;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 0 30px rgba(230, 57, 70, 0.12);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .counter-card.pulse-active {
+      border-color: var(--alert-red);
+      box-shadow: 0 0 45px var(--alert-glow);
+    }
+
+    .pulse-indicator {
+      width: 12px;
+      height: 12px;
+      background: var(--alert-red);
+      border-radius: 50%;
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      animation: blink 1s infinite alternate;
+    }
+
+    @keyframes blink {
+      from { opacity: 0.3; transform: scale(0.85); }
+      to { opacity: 1; transform: scale(1.25); box-shadow: 0 0 10px var(--alert-red); }
+    }
+
+    .counter-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--alert-red);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .counter-value {
+      font-size: clamp(32px, 6.5vw, 60px);
+      color: #ffffff;
+      font-weight: 800;
+      font-family: 'Courier New', Courier, monospace;
+      margin: 12px 0;
+      letter-spacing: -1px;
+    }
+
+    .audio-toggle {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .audio-toggle input {
+      cursor: pointer;
+      vertical-align: middle;
+    }
+
+    /* Seções e Grid */
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--accent-yellow);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    .grid-equivalencias {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+
+    .eq-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .eq-icon {
+      font-size: 24px;
+    }
+
+    .eq-value {
+      font-size: 22px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .eq-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Calculadora Cidadã */
+    .calculator-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 22px;
+    }
+
+    .calc-input-group {
+      display: flex;
+      gap: 12px;
+      margin: 14px 0 10px;
+    }
+
+    .calc-input-group input {
+      flex: 1;
+      background: #08080a;
+      border: 1px solid var(--border-color);
+      color: #ffffff;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+
+    .calc-input-group input:focus {
+      outline: none;
+      border-color: var(--accent-yellow);
+    }
+
+    .calc-result {
+      background: rgba(255, 183, 3, 0.05);
+      border-left: 4px solid var(--accent-yellow);
+      padding: 12px 16px;
+      font-size: 13.5px;
+      color: var(--text-main);
+      display: none;
+      line-height: 1.5;
+    }
+
+    /* Botões de Viralização */
+    .viral-container {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn-share {
+      flex: 1;
+      min-width: 170px;
+      padding: 14px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      background: var(--alert-red);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .btn-share:hover {
+      opacity: 0.9;
+      transform: translateY(-2px);
+    }
+
+    .btn-share.whatsapp { background: #25d366; color: #052e16; }
+    .btn-share.x-twitter { background: #000000; border: 1px solid var(--border-color); }
+
+    /* Barra de Transparência */
+    .transparency-bar {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .btn-secondary {
+      padding: 8px 16px;
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .btn-secondary:hover {
+      background: #1e1e24;
+      color: #ffffff;
+    }
+
+    /* Modal de Auditoria */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .modal-content {
+      background: #141419;
+      color: var(--text-main);
+      padding: 28px;
+      max-width: 580px;
+      width: 90%;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      position: relative;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 14px;
+      right: 18px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 24px;
+      cursor: pointer;
+    }
+
+    .methodology-box {
+      background: #08080a;
+      padding: 12px 14px;
+      border-left: 4px solid var(--accent-yellow);
+      margin: 14px 0;
+      font-size: 12.5px;
+      font-family: monospace;
+      line-height: 1.5;
+    }
+
+    .fontes-list {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--text-muted);
+      margin: 10px 0 14px 18px;
+    }
+
+    .disclaimer {
+      font-size: 12px;
+      color: #71717a;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Ticker Contínuo de Notícias DF -->
+  <div class="news-ticker-container">
+    <div class="news-ticker-badge">🚨 RADAR DF</div>
+    <div class="news-ticker-track">
+      <span class="ticker-item">⚖️ TCDF determina ressarcimento em auditoria de contratos de saúde pública</span>
+      <span class="ticker-item">🔍 PCDF e MPDFT apuram irregularidades em licitações distritais</span>
+      <span class="ticker-item">🏛️ TCU fiscaliza destinação de repasses do Fundo Constitucional (FCDF)</span>
+      <span class="ticker-item">💰 Força-tarefa recupera recursos desviados em contratos do erário distrital</span>
+    </div>
+  </div>
+
+  <div class="main-container">
+    <header>
+      <div class="badge-tag">Distrito Federal & Brasília</div>
+      <h1>ROUBÔMETRO DF</h1>
+      <p class="subtitle">Monitoramento em tempo real de perdas estimadas por desvios e corrupção</p>
+    </header>
+
+    <!-- Contador Principal -->
+    <div class="counter-card" id="counter-box">
+      <div class="pulse-indicator"></div>
+      <span class="counter-label">Prejuízo Estimado no DF (Ano Atual)</span>
+      <h2 class="counter-value" id="contador-desvio">R$ 0,00</h2>
+      <div class="audio-toggle">
+        <label>
+          <input type="checkbox" id="toggle-audio"> 🔊 Efeito sonoro de atualização
+        </label>
+      </div>
+    </div>
+
+    <!-- Equivalômetro Social DF -->
+    <div>
+      <div class="section-title">📊 Equivalômetro Social DF</div>
+      <div class="grid-equivalencias">
+        <div class="eq-card">
+          <div class="eq-icon">🏥</div>
+          <div class="eq-value" id="eq-leitos">0</div>
+          <div class="eq-label">Leitos de UTI equipados no Hospital de Base (HBDF) e regionais</div>
+        </div>
+        <div class="eq-card">
+          <div class="eq-icon">🏫</div>
+          <div class="eq-value" id="eq-creches">0</div>
+          <div class="eq-label">Novas Creches Públicas (CEPIs) padrão GDF</div>
+        </div>
+        <div class="eq-card">
+          <div class="eq-icon">👨‍🏫</div>
+          <div class="eq-value" id="eq-professores">0</div>
+          <div class="eq-label">Anos de salários para professores da rede pública distrital</div>
+        </div>
+        <div class="eq-card">
+          <div class="eq-icon">🚇</div>
+          <div class="eq-value" id="eq-metro">0,0 km</div>
+          <div class="eq-label">Extensão de trilhos e estações expandidas no Metrô-DF</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Calculadora de Impacto Individual -->
+    <div class="calculator-card">
+      <div class="section-title">💡 Calculadora de Impacto Individual</div>
+      <p class="subtitle" style="margin-bottom: 6px;">Informe sua renda para estimar a parcela dos seus impostos que foi perdida:</p>
+      <div class="calc-input-group">
+        <input type="number" id="renda-input" placeholder="Sua renda bruta mensal (R$)" min="0" step="100">
+      </div>
+      <div class="calc-result" id="calc-result"></div>
+    </div>
+
+    <!-- Módulo de Viralização -->
+    <div class="viral-container">
+      <button id="btn-card-story" class="btn-share">📸 Gerar Card para Story</button>
+      <button id="btn-share-whatsapp" class="btn-share whatsapp">💬 WhatsApp</button>
+      <button id="btn-share-x" class="btn-share x-twitter">🐦 Compartilhar no X</button>
+    </div>
+
+    <!-- Barra de Transparência -->
+    <div class="transparency-bar">
+      <button id="btn-modal-metodologia" class="btn-secondary">🔍 Como Calculamos?</button>
+      <button id="btn-exportar-csv" class="btn-secondary">📥 Baixar Dados (CSV)</button>
+    </div>
+  </div>
+
+  <!-- Modal de Auditoria -->
+  <div id="modal-auditoria" class="modal-overlay" style="display: none;">
+    <div class="modal-content">
+      <button class="modal-close" id="btn-fechar-modal">&times;</button>
+      <h3 style="margin-bottom: 8px;">Metodologia e Memória de Cálculo</h3>
+      <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5;">
+        O <strong>Roubômetro DF</strong> projeta perdas orçamentárias com base em parâmetros de órgãos de controle e diretrizes de transparência pública.
+      </p>
+      
+      <div class="methodology-box">
+        Orçamento Unificado DF (LOA + FCDF): ~R$ 60 Bi/ano<br>
+        Taxa Estimada de Desvio/Inconformidade: 2,0%<br>
+        Taxa de Incremento: R$ 38,0517 / segundo
+      </div>
+
+      <h4 style="font-size: 13.5px; margin-top: 14px;">Bases de Dados Oficiais:</h4>
+      <ul class="fontes-list">
+        <li><strong>Orçamento do DF:</strong> Portal da Transparência do Distrito Federal (LOA/GDF)</li>
+        <li><strong>Fundo Constitucional:</strong> Transparência Federal (FCDF)</li>
+        <li><strong>Custos de Saúde e Infraestrutura:</strong> Relatórios SES-DF, SEEDF e Tabela Sinapi</li>
+        <li><strong>Estimativas Globais:</strong> Índices médios Transparência Internacional e FIESP</li>
+      </ul>
+
+      <p class="disclaimer">
+        *Este painel utiliza projeções estatísticas contínuas para fins de fomento à transparência cívica e eficiência do gasto público.
+      </p>
+    </div>
+  </div>
+
+  <!-- Canvas Oculto para Renderização de Stories -->
+  <canvas id="card-canvas" width="1080" height="1920" style="display: none;"></canvas>
+
+  <script>
+    // Constantes e Parâmetros DF
+    const TAXA_DESVIO_POR_SEGUNDO = 38.0517;
+    const CUSTO_LEITO_UTI = 180000;
+    const CUSTO_CRECHE_CEPI = 5200000;
+    const SALARIO_PROFESSOR_ANO = 95000;
+    const CUSTO_KM_METRO = 70000000;
+
+    // Cálculo Inicial Proporcional ao Ano Vigente
+    function calcularAcumuladoInicial() {
+      const agora = new Date();
+      const inicioAno = new Date(agora.getFullYear(), 0, 1);
+      const segundosPassados = (agora - inicioAno) / 1000;
+      return segundosPassados * TAXA_DESVIO_POR_SEGUNDO;
+    }
+
+    let totalAcumulado = calcularAcumuladoInicial();
+
+    const displayContador = document.getElementById('contador-desvio');
+    const counterBox = document.getElementById('counter-box');
+    const toggleAudio = document.getElementById('toggle-audio');
+
+    const elLeitos = document.getElementById('eq-leitos');
+    const elCreches = document.getElementById('eq-creches');
+    const elProfessores = document.getElementById('eq-professores');
+    const elMetro = document.getElementById('eq-metro');
+
+    // Efeito Sonoro Nativo (Web Audio API)
+    let audioCtx = null;
+    function tocarClickSonoro() {
+      if (!toggleAudio.checked) return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.015, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.04);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.04);
+    }
+
+    // Loop do Contador (10 FPS)
+    setInterval(() => {
+      totalAcumulado += TAXA_DESVIO_POR_SEGUNDO / 10;
+      displayContador.innerText = totalAcumulado.toLocaleString('pt-BR', {
+        style: 'currency',
+        currency: 'BRL',
+        minimumFractionDigits: 2
+      });
+
+      // Atualização dos cards do Equivalômetro
+      elLeitos.innerText = Math.floor(totalAcumulado / CUSTO_LEITO_UTI).toLocaleString('pt-BR');
+      elCreches.innerText = Math.floor(totalAcumulado / CUSTO_CRECHE_CEPI).toLocaleString('pt-BR');
+      elProfessores.innerText = Math.floor(totalAcumulado / SALARIO_PROFESSOR_ANO).toLocaleString('pt-BR');
+      elMetro.innerText = (totalAcumulado / CUSTO_KM_METRO).toFixed(1).replace('.', ',') + ' km';
+    }, 100);
+
+    // Pulso Visual a cada 1 segundo
+    setInterval(() => {
+      counterBox.classList.add('pulse-active');
+      tocarClickSonoro();
+      setTimeout(() => counterBox.classList.remove('pulse-active'), 250);
+    }, 1000);
+
+    // Calculadora Individual
+    const inputRenda = document.getElementById('renda-input');
+    const resultCalc = document.getElementById('calc-result');
+
+    inputRenda.addEventListener('input', () => {
+      const renda = parseFloat(inputRenda.value);
+      if (renda && renda > 0) {
+        const impostoPagoAno = (renda * 12) * 0.33;
+        const perdaPessoal = impostoPagoAno * 0.02;
+        
+        resultCalc.style.display = 'block';
+        resultCalc.innerHTML = `Com base na carga tributária média no DF, estima-se que <strong>${perdaPessoal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong> dos impostos pagos por você este ano foram subtraídos por desvios e ineficiências.`;
+      } else {
+        resultCalc.style.display = 'none';
+      }
+    });
+
+    // Modal de Auditoria e CSV
+    const modal = document.getElementById('modal-auditoria');
+    document.getElementById('btn-modal-metodologia').addEventListener('click', () => modal.style.display = 'flex');
+    document.getElementById('btn-fechar-modal').addEventListener('click', () => modal.style.display = 'none');
+    window.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
+
+    document.getElementById('btn-exportar-csv').addEventListener('click', () => {
+      const csvContent = "data:text/csv;charset=utf-8,"
+        + "Parametro,Valor,Fonte\n"
+        + `Timestamp,"${new Date().toISOString()}",Sistema\n`
+        + `Desvio_Acumulado,"${displayContador.innerText}",Roubometro DF\n`
+        + `Orcamento_Base,"R$ 60.000.000.000,00",LOA DF / FCDF\n`
+        + `Taxa_Estimada,"2.0%","Transparencia Internacional / FIESP"\n`
+        + `Leitos_Equivalentes,"${elLeitos.innerText}",Hospital de Base (SES-DF)\n`
+        + `Creches_Equivalentes,"${elCreches.innerText}",CEPIs (SEEDF)\n`;
+
+      const link = document.createElement("a");
+      link.setAttribute("href", encodeURI(csvContent));
+      link.setAttribute("download", `auditoria_roubometro_df_${Date.now()}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    });
+
+    // Compartilhamento em Redes Sociais
+    const currentUrl = encodeURIComponent(window.location.href);
+
+    document.getElementById('btn-share-whatsapp').addEventListener('click', () => {
+      const msg = encodeURIComponent(`🚨 O Roubômetro DF já contabiliza ${displayContador.innerText} subtraídos dos cofres públicos. Com isso, o DF poderia ter bancado ${elCreches.innerText} novas creches públicas e ${elLeitos.innerText} leitos no Hospital de Base. Veja ao vivo:\n${window.location.href}`);
+      window.open(`https://api.whatsapp.com/send?text=${msg}`, '_blank');
+    });
+
+    document.getElementById('btn-share-x').addEventListener('click', () => {
+      const msg = encodeURIComponent(`🚨 Mais de ${displayContador.innerText} perdidos em desvios no Distrito Federal. Acompanhe o impacto no #RoubometroDF ao vivo:`);
+      window.open(`https://twitter.com/intent/tweet?text=${msg}&url=${currentUrl}`, '_blank');
+    });
+
+    // Renderizador de Card para Story (Canvas 9:16)
+    document.getElementById('btn-card-story').addEventListener('click', () => {
+      const canvas = document.getElementById('card-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 0, 1920);
+      grad.addColorStop(0, '#0a0a0f');
+      grad.addColorStop(0.5, '#200808');
+      grad.addColorStop(1, '#0a0a0f');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1080, 1920);
+
+      ctx.strokeStyle = '#e63946';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(30, 30, 1020, 1860);
+
+      ctx.fillStyle = '#ffb703';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🏛️ DISTRITO FEDERAL & BRASÍLIA', 540, 220);
+
+      ctx.fillStyle = '#e63946';
+      ctx.font = 'bold 64px sans-serif';
+      ctx.fillText('ROUBÔMETRO DF', 540, 300);
+
+      ctx.fillStyle = '#a8a8b3';
+      ctx.font = '28px sans-serif';
+      ctx.fillText('Estimativa de perdas acumuladas no erário', 540, 350);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 74px monospace';
+      ctx.fillText(displayContador.innerText, 540, 650);
+
+      ctx.fillStyle = '#e63946';
+      ctx.font = '28px sans-serif';
+      ctx.fillText('subtraídos do orçamento público', 540, 710);
+
+      ctx.strokeStyle = '#2a2a35';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(150, 800);
+      ctx.lineTo(930, 800);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffb703';
+      ctx.font = 'bold 36px sans-serif';
+      ctx.fillText('O QUE O DF PODERIA TER ENTREGUE:', 540, 890);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+      ctx.fillRect(140, 950, 800, 200);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 48px sans-serif';
+      ctx.fillText(`🏥 ${elLeitos.innerText} Leitos de UTI`, 540, 1030);
+      ctx.fillStyle = '#a8a8b3';
+      ctx.font = '26px sans-serif';
+      ctx.fillText('no Hospital de Base e hospitais regionais', 540, 1090);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+      ctx.fillRect(140, 1190, 800, 200);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 48px sans-serif';
+      ctx.fillText(`🏫 ${elCreches.innerText} Creches (CEPIs)`, 540, 1270);
+      ctx.fillStyle = '#a8a8b3';
+      ctx.font = '26px sans-serif';
+      ctx.fillText('novas unidades para zerar a fila distrital', 540, 1330);
+
+      const dataStr = new Date().toLocaleDateString('pt-BR');
+      ctx.fillStyle = '#71717a';
+      ctx.font = '24px sans-serif';
+      ctx.fillText(`Dados extraídos em ${dataStr} | Fontes: TCDF, TCU e LOA/DF`, 540, 1680);
+
+      ctx.fillStyle = '#e63946';
+      ctx.font = 'bold 36px sans-serif';
+      ctx.fillText('Acompanhe ao vivo no Roubômetro DF', 540, 1750);
+
+      canvas.toBlob((blob) => {
+        const file = new File([blob], 'roubometro-df.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({
+            title: 'Roubômetro DF',
+            text: `Veja o impacto dos desvios de recursos no DF: ${displayContador.innerText}`,
+            files: [file]
+          }).catch(() => {});
+        } else {
+          const link = document.createElement('a');
+          link.download = 'roubometro-df.png';
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+        }
+      }, 'image/png');
+    });
+  </script>
+</body>
+</html>
